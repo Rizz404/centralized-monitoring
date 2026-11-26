@@ -1,0 +1,41 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default
+  group_by:
+    - alertname
+    - project
+    - environment
+    - node
+  group_wait: 30s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - receiver: telegram
+      matchers:
+        - 'severity=~"critical|warning|info"'
+
+receivers:
+  - name: default
+
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /etc/alertmanager/secrets/telegram-token
+        chat_id_file: /etc/alertmanager/secrets/telegram-chat-id
+        send_resolved: true
+        parse_mode: ""
+        message: |
+          CENTRALIZED MONITORING
+          Status: {{ .Status | toUpper }}
+          {{ range .Alerts }}
+          Alert: {{ .Labels.alertname }}
+          Severity: {{ .Labels.severity }}
+          Project: {{ .Labels.project }}
+          Environment: {{ .Labels.environment }}
+          Node: {{ .Labels.node }}
+          Instance: {{ .Labels.instance }}
+
+          Summary: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          {{ end }}

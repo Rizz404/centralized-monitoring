@@ -1,0 +1,58 @@
+groups:
+  - name: availability
+    rules:
+      - alert: ProductionUnavailable
+        expr: probe_success{job="blackbox-https",environment="production"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Production endpoint unavailable"
+          description: "{{ $labels.instance }} failed its HTTPS probe."
+
+      - alert: ScrapeTargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Monitoring target down"
+          description: "{{ $labels.job }} at {{ $labels.instance }} is unreachable."
+
+      - alert: SSLCertificateExpiring
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400 < 14
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SSL certificate expiring"
+          description: "{{ $labels.instance }} has {{ $value | printf \"%.1f\" }} days remaining."
+
+  - name: infrastructure
+    rules:
+      - alert: HostHighCPU
+        expr: 100 * (1 - avg by (node) (rate(node_cpu_seconds_total{job="node-exporter",mode="idle"}[5m]))) > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High host CPU usage"
+          description: "{{ $labels.node }} CPU usage exceeds 85 percent."
+
+      - alert: HostLowMemory
+        expr: node_memory_MemAvailable_bytes{job="node-exporter"} / node_memory_MemTotal_bytes{job="node-exporter"} < 0.10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low available memory"
+          description: "{{ $labels.node }} has less than 10 percent available RAM."
+
+      - alert: HostLowDiskSpace
+        expr: node_filesystem_avail_bytes{job="node-exporter",mountpoint="/"} / node_filesystem_size_bytes{job="node-exporter",mountpoint="/"} < 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space"
+          description: "{{ $labels.node }} root filesystem has less than 15 percent available space."

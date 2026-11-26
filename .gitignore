@@ -1,0 +1,31 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Credentials
+**/secrets/
+**/web.yml
+*.pem
+*.key
+
+# Deployment backups
+.*-prechange/
+backups/
+*.bak
+*.dump
+*.tar.gz
+
+# Runtime data
+data/
+prometheus-data/
+grafana-data/
+alertmanager-data/
+
+# Temporary files
+*.tmp
+*.log
+__pycache__/
+
+# Synthetic tests
+prometheus/rules/test-alert.yml

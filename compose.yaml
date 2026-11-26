@@ -1,0 +1,198 @@
+
+name: centralized-monitoring
+
+services:
+  prometheus:
+    image: ${PROMETHEUS_IMAGE:?Required}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:29090:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=5GB
+    volumes:
+      - ./prometheus:/etc/prometheus:ro,Z
+      - prometheus-data:/prometheus
+    mem_limit: 1g
+    cpus: 1.0
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - default
+      - example-staging-metrics
+      - example-prod-metrics
+      - infrastructure-metrics
+    extra_hosts:
+      - "node-exporter-host:${NODE_EXPORTER_BIND:?Required}"
+
+  alertmanager:
+    image: ${ALERTMANAGER_IMAGE:?Required}
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --data.retention=120h
+      - --cluster.listen-address=
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+      - alertmanager-data:/alertmanager
+    networks:
+      - default
+    mem_limit: 128m
+    cpus: 0.25
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  blackbox-exporter:
+    image: ${BLACKBOX_IMAGE:?Required}
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+      - --web.config.file=/etc/blackbox/web.yml
+      - --web.listen-address=:9115
+    volumes:
+      - ./blackbox:/etc/blackbox:ro
+    networks:
+      - default
+    mem_limit: 128m
+    cpus: 0.25
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+      
+  grafana:
+    image: ${GRAFANA_IMAGE:?Required}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:23000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_ALLOW_EMBEDDING: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_SERVER_ROOT_URL: http://localhost:23000/
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
+      - ./secrets/grafana_admin_password:/run/secrets/grafana_admin_password:ro,Z
+    mem_limit: 768m
+    cpus: 0.5
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  node-exporter:
+    image: ${NODE_EXPORTER_IMAGE:?Required}
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    user: "65534:65534"
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=${NODE_EXPORTER_BIND:?Required}:9100
+      - --web.config.file=/etc/node-exporter/web.yml
+    volumes:
+      - /:/host:ro,rslave
+      - ./node-exporter/web.yml:/etc/node-exporter/web.yml:ro
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.25
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  cadvisor:
+    image: ${CADVISOR_IMAGE:?Required}
+    restart: unless-stopped
+    user: "0:0"
+    cgroup: host
+    privileged: false
+    read_only: true
+    command:
+      - --port=8080
+      - --docker_only=true
+      - --disable_root_cgroup_stats=true
+      - --housekeeping_interval=15s
+      - --enable_metrics=cpu,memory
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+      - --event_storage_event_limit=default=0
+      - --event_storage_age_limit=default=0
+    volumes:
+      - /proc:/rootfs/proc:ro
+      - /sys:/sys:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+    networks:
+      - infrastructure-metrics
+    mem_limit: 256m
+    cpus: 0.5
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  prometheus-data:
+  grafana-data:
+  alertmanager-data:
+
+networks:
+  example-staging-metrics:
+    external: true
+    name: example-staging-metrics
+
+  example-prod-metrics:
+    external: true
+    name: example-prod-metrics
+  infrastructure-metrics:
+    external: true
+    name: infrastructure-metrics
+

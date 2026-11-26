@@ -1,0 +1,496 @@
+{
+  "uid": "spring-boot-overview",
+  "title": "Spring Boot - Application Overview",
+  "description": "Reusable Spring Boot monitoring",
+  "tags": [
+    "spring-boot",
+    "micrometer",
+    "application"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "timezone": "browser",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "project",
+        "label": "Project",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "centralized-prometheus"
+        },
+        "definition": "label_values(jvm_memory_used_bytes, project)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(jvm_memory_used_bytes, project)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false,
+        "options": []
+      },
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "centralized-prometheus"
+        },
+        "definition": "label_values(up{project=~\"${project:regex}\",service=\"backend\"}, environment)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(up{project=~\"${project:regex}\",service=\"backend\"}, environment)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allowCustomValue": false,
+        "options": [],
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Scrape Status",
+      "description": "1 = scrape successful, 0 = scrape failed.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "centralized-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "centralized-prometheus"
+          },
+          "expr": "up{project=~\"${project:regex}\",environment=~\"${environment:regex}\",service=\"backend\"}",
+          "legendFormat": "{{environment}} / {{instance}}",
+          "editorMode": "code",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Process CPU Usage",
+      "description": "CPU utilization reported by the JVM.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "centralized-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "centralized-prometheus"
+          },
+          "expr": "process_cpu_usage{project=~\"${project:regex}\",environment=~\"${environment:regex}\",service=\"backend\"} * 100",
+          "legendFormat": "{{environment}} / {{instance}}",
+          "editorMode": "code",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "JVM Heap Usage",
+      "description": "Total used JVM heap memory.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "centralized-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "centralized-prometheus"
+          },
+          "expr": "sum by (environment, instance) (jvm_memory_used_bytes{project=~\"${project:regex}\",environment=~\"${environment:regex}\",service=\"backend\",area=\"heap\"})",
+          "legendFormat": "{{environment}} / {{instance}}",
+          "editorMode": "code",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Application Uptime",
+      "description": "Time since the application process started.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "centralized-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "centralized-prometheus"
+          },
+          "expr": "process_uptime_seconds{project=~\"${project:regex}\",environment=~\"${environment:regex}\",service=\"backend\"}",
+          "legendFormat": "{{environment}} / {{instance}}",
+          "editorMode": "code",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "HTTP Request Rate",
+      "description": "Application requests per second.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "centralized-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "centralized-prometheus"
+          },
+          "expr": "sum by (environment, instance) (rate(http_server_requests_seconds_count{project=~\"${project:regex}\",environment=~\"${environment:regex}\",service=\"backend\",uri!~\"(/api/v1)?/actuator(/.*)?\"}[$__rate_interval]))",
+          "legendFormat": "{{environment}} / {{instance}}",
+          "editorMode": "code",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Average HTTP Latency",
+      "description": "Average request duration, excluding Actuator.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "centralized-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "centralized-prometheus"
+          },
+          "expr": "(sum by (environment, instance) (rate(http_server_requests_seconds_sum{project=~\"${project:regex}\",environment=~\"${environment:regex}\",service=\"backend\",uri!~\"(/api/v1)?/actuator(/.*)?\"}[$__rate_interval])) / (sum by (environment, instance) (rate(http_server_requests_seconds_count{project=~\"${project:regex}\",environment=~\"${environment:regex}\",service=\"backend\",uri!~\"(/api/v1)?/actuator(/.*)?\"}[$__rate_interval])) > 0)) * 1000",
+          "legendFormat": "{{environment}} / {{instance}}",
+          "editorMode": "code",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "HTTP 5xx Rate",
+      "description": "Server errors per second.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "centralized-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "centralized-prometheus"
+          },
+          "expr": "(sum by (environment, instance) (rate(http_server_requests_seconds_count{project=~\"${project:regex}\",environment=~\"${environment:regex}\",service=\"backend\",uri!~\"(/api/v1)?/actuator(/.*)?\",status=~\"5..\"}[$__rate_interval]))) or (0 * (sum by (environment, instance) (rate(http_server_requests_seconds_count{project=~\"${project:regex}\",environment=~\"${environment:regex}\",service=\"backend\",uri!~\"(/api/v1)?/actuator(/.*)?\"}[$__rate_interval]))))",
+          "legendFormat": "{{environment}} / {{instance}}",
+          "editorMode": "code",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Active Database Connections",
+      "description": "Active HikariCP database connections.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "centralized-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "centralized-prometheus"
+          },
+          "expr": "sum by (environment, instance) (hikaricp_connections_active{project=~\"${project:regex}\",environment=~\"${environment:regex}\",service=\"backend\"})",
+          "legendFormat": "{{environment}} / {{instance}}",
+          "editorMode": "code",
+          "range": true
+        }
+      ]
+    }
+  ]
+}

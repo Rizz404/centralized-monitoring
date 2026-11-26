@@ -1,0 +1,12 @@
+[
+  {
+    "targets": [
+      "https://api.example.com/api/v1/actuator/health/core"
+    ],
+    "labels": {
+      "project": "example-api",
+      "environment": "production",
+      "service": "backend"
+    }
+  }
+]
